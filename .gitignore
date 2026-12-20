@@ -1,0 +1,12 @@
+# Downloaded tools and build output
+.tools/
+.tools-linux/
+bin/
+bin-linux/
+
+# Personal saves
+save-backup/
+
+# Scans of the game's code
+game-api/
+game-api-linux/
