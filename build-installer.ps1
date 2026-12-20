@@ -1,5 +1,5 @@
 # Creates dist\MegaMenuSetup-<version>.exe and dist\MegaMenuBuilder.exe, the files for a release.
-param([string]$Version = '1.0.0', [string]$Game = (& "$PSScriptRoot\tools\Find-Game.ps1"))
+param([string]$Version = '1.0.1', [string]$Game = (& "$PSScriptRoot\tools\Find-Game.ps1"))
 $ErrorActionPreference = 'Stop'
 foreach ($file in 'src\Plugin.cs', 'builder\Common.cs', 'builder\Installer.cs') {
     if (-not [IO.File]::ReadAllText("$PSScriptRoot\$file").Contains($Version)) { throw "$file does not say version $Version" }

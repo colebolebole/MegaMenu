@@ -99,7 +99,7 @@ class SetupWindow : Form
 
     public SetupWindow(string game)
     {
-        Text = "MegaMenu Setup 1.0.0";
+        Text = "MegaMenu Setup 1.0.1";
         Font = new Font("Segoe UI", 9.5f);
         AutoScaleMode = AutoScaleMode.None;
         ClientSize = new Size(520, 310);

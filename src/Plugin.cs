@@ -13,13 +13,14 @@ using UnityEngine;
 
 namespace MegaMenu
 {
-    [BepInPlugin("megamenu.megabonk", "MegaMenu", "1.0.0")]
+    [BepInPlugin("megamenu.megabonk", "MegaMenu", "1.0.1")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource Logger;
         internal static ConfigEntry<KeyCode> MenuKey;
         internal static ConfigEntry<bool> PauseWhileOpen;
         internal static ConfigEntry<string> UnlockedSkins;
+        internal static ConfigEntry<string> UnlockedCharacters;
 
         public override void Load()
         {
@@ -28,7 +29,8 @@ namespace MegaMenu
             PauseWhileOpen = Config.Bind("General", "PauseWhileOpen", true, "Pause the run while the menu is open");
 
             UnlockedSkins = Config.Bind("Skins", "Unlocked", "", "Skins unlocked by MegaMenu. Managed by the Skins tab.");
-            Skins.Load(UnlockedSkins.Value);
+            UnlockedCharacters = Config.Bind("Skins", "Characters", "", "Characters unlocked by MegaMenu. Managed by the Skins tab.");
+            Skins.Load(UnlockedSkins.Value, UnlockedCharacters.Value);
 
             var harmony = new Harmony("megamenu.megabonk");
 
@@ -49,7 +51,8 @@ namespace MegaMenu
             Skins.Ready =
                 Patch(harmony, typeof(MyAchievements), "IsUnlocked", nameof(Skins.AllowUnlocked), typeof(Skins), new[] { typeof(UnlockableBase), typeof(string).MakeByRefType() }) &
                 Patch(harmony, typeof(MyAchievements), "IsPurchased", nameof(Skins.AllowUnlocked), typeof(Skins), unlockable) &
-                Patch(harmony, typeof(MyAchievements), "IsAvailable", nameof(Skins.AllowUnlocked), typeof(Skins), unlockable);
+                Patch(harmony, typeof(MyAchievements), "IsAvailable", nameof(Skins.AllowUnlocked), typeof(Skins), unlockable) &
+                Patch(harmony, typeof(CharacterData), "IsBlackedOutInCharacterSelectionScreen", nameof(Skins.ShowCharacter), typeof(Skins));
 
 #if SELFTEST
             SelfTest.Install(harmony);

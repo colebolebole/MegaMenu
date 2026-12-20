@@ -162,6 +162,9 @@ namespace MegaMenu
             if (!sm.GetProgressionPath().Replace('/', '\\').StartsWith(TestSaves, StringComparison.OrdinalIgnoreCase)) { Log("DONE"); yield break; }
 
             // Skins, checked through the game's own character screen
+            // test.ps1 starts the game with one skin saved the way 1.0.0 did: without its character
+            var roberto = DataManager.Instance.GetCharacterData(ECharacter.Roberto);
+            Check("1.0.0 unlocks get their character", Plugin.UnlockedCharacters.Value == roberto.GetInternalName() && Skins.IsOwned(roberto), $"skins '{Plugin.UnlockedSkins.Value}', characters '{Plugin.UnlockedCharacters.Value}'");
             Skins.LockAll();
             var skins = Skins.All();
             var owned = skins.Count(k => Skins.IsOwned(k.Item2));
@@ -178,13 +181,45 @@ namespace MegaMenu
                 return n;
             };
             var lockedBefore = blockedSkins();
+
+            // The screen as a player sees it, with a hidden character selected
+            var screen = UnityEngine.Object.FindObjectOfType<CharacterMenu>();
+            var buttons = new List<MyButtonCharacter>();
+            foreach (var b in screen.characterButtons) buttons.Add(b);
+            Func<int> hidden = () => buttons.Count(b => b.t_name.text.Contains("??"));
+            Func<int> unusable = () => buttons.Count(b => !b.canUseCharacter);
+            Func<int> dimmed = () => buttons.Count(b => b.unavailableOverlay.activeSelf);
+            Func<string> looks = () => $"{hidden()} hidden, {dimmed()} dimmed, {unusable()} unusable of {buttons.Count}";
+            var secret = buttons.Last(b => b.t_name.text.Contains("??"));
+            MyButtonCharacter.A_Select.Invoke(secret); Wait(Frames(10)); yield return null;
+            var info = UnityEngine.Object.FindObjectOfType<CharacterInfoUI>();
+            Func<string> panel = () => $"'{info.t_name.text}', {UnityEngine.Object.FindObjectsOfType<SkinContainer>().Count(k => !k.IsLocked() && !k.NeedPurchase())} skins, confirm {screen.b_confirm.gameObject.activeInHierarchy}";
+            string looksBefore = looks(), panelBefore = panel();
+            int hiddenBefore = hidden(), unusableBefore = unusable(), dimmedBefore = dimmed();
+            Skins.UnlockAll(); Wait(Frames(10)); yield return null;
+            var skinCount = DataManager.Instance.GetSkins(secret.characterData.eCharacter).Count;
+            Check("characters unlock on open screen", hiddenBefore > 0 && hidden() == 0 && unusable() == 0 && dimmedBefore > 0 && dimmed() == 0, $"{looksBefore} -> {looks()}");
+            Check("selected character's skins appear", !info.t_name.text.Contains("??")
+                && UnityEngine.Object.FindObjectsOfType<SkinContainer>().Count(k => !k.IsLocked() && !k.NeedPurchase()) == skinCount, $"{panelBefore} -> {panel()}, has {skinCount}");
+            Shot("Characters"); Wait(Frames(10)); yield return null;
+            Skins.LockAll(); Wait(Frames(10)); yield return null;
+            Check("characters lock again", hidden() == hiddenBefore && unusable() == unusableBefore && dimmed() == dimmedBefore && Plugin.UnlockedCharacters.Value == "", looks());
+            var pick = skins.First(k => k.Item2.character == secret.characterData.eCharacter && !Skins.IsOwned(k.Item2)).Item2;
+            Skins.Toggle(pick);
+            Check("one skin brings its character", Skins.IsUsable(pick) && unusable() == unusableBefore - 1, looks());
+            Skins.Toggle(skins.First(k => k.Item2.character == pick.character && !Skins.IsModUnlocked(k.Item2) && Skins.IsOwned(k.Item2)).Item2);
+            Check("default skin locks the character", !Skins.IsUsable(pick) && unusable() == unusableBefore, looks());
+
             Skins.UnlockAll();
             var lockedAfter = blockedSkins();
             Check("skins unlock in character screen", lockedBefore > 0 && lockedAfter == 0, $"blocked {lockedBefore} -> {lockedAfter}");
             Check("skin unlock leaves achievements alone", sm.progression.achievements.Count == achievements);
             Check("skin unlocks saved", Plugin.UnlockedSkins.Value.Split(',').Length == skins.Count - owned);
-            Skins.LockAll();
-            Check("skins lock again", skins.Count(k => Skins.IsOwned(k.Item2)) == owned && blockedSkins() == lockedBefore && Plugin.UnlockedSkins.Value == "");
+            // Fox is always unlocked, so his skin boxes stay on screen to be counted
+            MyButtonCharacter.A_Select.Invoke(buttons.First(b => b.characterData.eCharacter == ECharacter.Fox)); Wait(Frames(10)); yield return null;
+            Skins.LockAll(); Wait(Frames(10)); yield return null;
+            int ownedNow = skins.Count(k => Skins.IsOwned(k.Item2)), lockedNow = blockedSkins();
+            Check("skins lock again", ownedNow == owned && lockedNow == lockedBefore && Plugin.UnlockedSkins.Value == "", $"owned {ownedNow} (want {owned}), blocked {lockedNow} (want {lockedBefore}), saved '{Plugin.UnlockedSkins.Value}'");
             Skins.UnlockAll();
 
             // Menu over the main menu
@@ -220,7 +255,8 @@ namespace MegaMenu
 
             // Wear a mod-unlocked skin in the run that follows
             Skins.UnlockAll();
-            var wearer = sm.config.preferences.selectedCharacter;
+            var wearer = Skins.Characters().Last(c => Skins.IsModUnlocked(c)).eCharacter; // one that was locked
+            sm.config.preferences.selectedCharacter = wearer;
             CharacterMenu.selectedCharacter = wearer;
             var choices = DataManager.Instance.GetSkins(wearer);
             var wornIndex = choices.Count - 1;
@@ -236,6 +272,7 @@ namespace MegaMenu
             if (_timedOut) { Log("DONE"); yield break; }
             var inv = Cheats.Inventory;
             var shown = Assets.Scripts.Actors.Player.MyPlayer.Instance.playerRenderer.skinData;
+            Check("unlocked character played", Assets.Scripts.Actors.Player.MyPlayer.Instance.character == wearer, Assets.Scripts.Actors.Player.MyPlayer.Instance.character.ToString());
             Check("unlocked skin worn in run", shown != null && shown.Pointer == wornSkin.Pointer, $"{wearer}: wanted {wornSkin.GetInternalName()}, got {(shown == null ? "none" : shown.GetInternalName())}");
             var refused = false;
             try { SaveReset.ResetProgress(); } catch (InvalidOperationException) { refused = true; }

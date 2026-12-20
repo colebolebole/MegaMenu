@@ -244,9 +244,8 @@ namespace MegaMenu
             if (!Skins.Ready) { Label(x, y, 650f, "Skins are unavailable: the unlock failed to load. See BepInEx log."); return; }
             if (DataManager.Instance == null || SaveManager.Instance == null || !SaveManager.loaded) { Label(x, y, 600f, "Still loading."); return; }
 
-            const string reopen = "Done. Reopen the character screen to see the change.";
-            if (Button(x, y, 150f, "Unlock all")) Run(() => { Skins.UnlockAll(); _notice = reopen; });
-            if (Button(x + 160f, y, 250f, "Lock again (mod unlocks)")) Run(() => { Skins.LockAll(); _notice = reopen; });
+            if (Button(x, y, 235f, "Unlock all skins and characters")) Run(() => { Skins.UnlockAll(); _notice = "All skins and characters are unlocked."; });
+            if (Button(x + 245f, y, 185f, "Lock mod unlocks again")) Run(() => { Skins.LockAll(); _notice = "Everything MegaMenu unlocked is locked again."; });
 
             var skins = Skins.All();
             const int perPage = Columns * RowsPerPage;
@@ -263,8 +262,8 @@ namespace MegaMenu
             for (var i = 0; i < perPage && _page * perPage + i < skins.Count; i++)
             {
                 var (name, skin) = skins[_page * perPage + i];
-                if (Button(x + i % Columns * width, y + i / Columns * Row, width - 6f, name, Skins.IsOwned(skin)))
-                    Run(() => { Skins.Toggle(skin); _notice = reopen; });
+                if (Button(x + i % Columns * width, y + i / Columns * Row, width - 6f, name, Skins.IsUsable(skin)))
+                    Run(() => Skins.Toggle(skin));
             }
         }
 

@@ -36,7 +36,7 @@ Please don't remove this protection from the code. The leaderboards belong to th
 | Stats | Multipliers for damage, speed, jumps, luck, XP gain and more |
 | Items, Weapons, Tomes | Give yourself anything in the game |
 | World | Game speed, freeze enemies, kill all enemies |
-| Skins | Unlock skins while the mod is installed, and lock them again |
+| Skins | Unlock skins and their characters while the mod is installed, and lock them again |
 | Reset | Start over from scratch, with an automatic backup and a restore button |
 
 Progress, unlocks and Steam achievements earned while cheating are real and stay on your account.
@@ -45,7 +45,7 @@ Progress, unlocks and Steam achievements earned while cheating are real and stay
 
 You need your own copy of Megabonk, installed through Steam.
 
-**Windows:** download `MegaMenuSetup-1.0.0.exe` from [Releases](../../releases), run it and click Install. It finds the game, downloads the BepInEx mod loader (40 MB) if it is missing, and installs the mod. It also puts `MegaMenuBuilder.exe` in the `MegaMenu` folder inside the game folder, for rebuilding the mod after game updates. To remove the mod, run the installer again and click Uninstall.
+**Windows:** download `MegaMenuSetup-1.0.1.exe` from [Releases](../../releases), run it and click Install. It finds the game, downloads the BepInEx mod loader (40 MB) if it is missing, and installs the mod. It also puts `MegaMenuBuilder.exe` in the `MegaMenu` folder inside the game folder, for rebuilding the mod after game updates. To remove the mod, run the installer again and click Uninstall.
 
 The programs are not signed, so Windows may warn about an unknown publisher.
 

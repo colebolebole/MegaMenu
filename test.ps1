@@ -48,6 +48,7 @@ try {
         Copy-Item $saves $d -Recurse
     }
     $cfg = "$Game\BepInEx\config\megamenu.megabonk.cfg"; $cfgText = if (Test-Path $cfg) { [IO.File]::ReadAllText($cfg) }
+    [IO.File]::WriteAllText($cfg, "[Skins]`r`n`r`nUnlocked = GhostAcidRoberto`r`n")   # as saved by 1.0.0; the real settings are put back afterwards
     Start-Process 'steam://rungameid/3405340'
     $clock = [Diagnostics.Stopwatch]::StartNew(); $state = 'TIMEOUT'; $hungSince = $null; $clicked = $null
     while ($clock.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
