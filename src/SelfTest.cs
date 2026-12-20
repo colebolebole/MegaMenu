@@ -12,6 +12,7 @@ using Assets.Scripts.Managers;
 using Assets.Scripts.Steam;
 using Assets.Scripts.Utility;
 using HarmonyLib;
+using Il2CppInterop.Runtime.XrefScans;
 using UnityEngine;
 
 namespace MegaMenu
@@ -420,10 +421,28 @@ namespace MegaMenu
             }
             Check("all tomes", bad == 0, $"{MenuBehaviour.Tomes().Count} tried, {bad} failed");
 
-            // Leaderboard block: call the real upload entry point
+            // Leaderboard block at every level, lowest first. The board is made up, so a leak could not reach a real one.
             var blocked = LeaderboardGuard.Blocked;
+            Steamworks.SteamUserStats.UploadLeaderboardScore(default, default, 1, null, 0);
+            Check("blocked: Steam upload call", LeaderboardGuard.Blocked == ++blocked);
+            SteamLeaderboardsManagerNew.UploadLeaderboardScore("megamenu-test", 1, null, false);
+            Check("blocked: game upload", LeaderboardGuard.Blocked == ++blocked);
+            SteamLeaderboardsManagerNew.QueueLeaderboardUpload("megamenu-test", 1, null, false);
+            Check("blocked: upload queue", LeaderboardGuard.Blocked == ++blocked && SteamLeaderboardsManagerNew.uploadQueue.Count == 0);
             Leaderboards.UploadScore(1);
-            Check("leaderboard blocked", LeaderboardGuard.Blocked == blocked + 1 && SteamLeaderboardsManagerNew.uploadQueue.Count == 0);
+            Check("blocked: score submit", LeaderboardGuard.Blocked == ++blocked);
+            foreach (var (type, name) in new[] { (typeof(Steamworks.SteamUserStats), "UploadLeaderboardScore"), (typeof(SteamLeaderboardsManagerNew), "UploadLeaderboardScore"),
+                (typeof(SteamLeaderboardsManagerNew), "QueueLeaderboardUpload"), (typeof(Leaderboards), "UploadScore") })
+            {
+                string callers;
+                try
+                {
+                    callers = string.Join(", ", Il2CppInterop.Common.XrefScans.XrefScanner.UsedBy(AccessTools.Method(type, name))
+                        .Select(c => c.TryResolve()).Where(m => m != null).Select(m => m.DeclaringType?.Name + "." + m.Name).Distinct());
+                }
+                catch (Exception e) { callers = "unknown: " + e.Message.Split('\n')[0]; }
+                Log($"note: {type.Name}.{name} is called by: {callers}");
+            }
 
             // Last, because a level-up opens the game's own window
             var level = inv.GetCharacterLevel();
@@ -432,7 +451,18 @@ namespace MegaMenu
             var xp = inv.playerXp.xp;
             Cheats.AddXp(1000); Wait(() => inv.playerXp.xp > xp, 5f); yield return null;
             Check("xp", inv.playerXp.xp > xp, $"{xp} -> {inv.playerXp.xp}");
-            Log("DONE");
+
+            // A real death, all the way to the game over screen
+            Cheats.TurnOffAll();
+            WindowManager.CloseAll(); if (MyTime.paused) MyTime.Unpause();
+            blocked = LeaderboardGuard.Blocked;
+            inv.playerHealth.KillPlayer(); inv.playerHealth.PlayerDied();
+            Wait(() => GameManager.Instance.isGameOver, 15f); yield return null;
+            Check("real game over reached", !_timedOut);
+            Wait(() => LeaderboardGuard.Blocked > blocked, 6f); yield return null;
+            Wait(Frames(30)); yield return null;
+            Check("nothing queued for upload after game over", SteamLeaderboardsManagerNew.uploadQueue.Count == 0 && !SteamLeaderboardsManagerNew.isLeaderboardUploadInProgress,
+                $"{LeaderboardGuard.Blocked - blocked} upload attempts blocked");            Log("DONE");
         }
 
         static void Hurt(PlayerInventory inv) =>

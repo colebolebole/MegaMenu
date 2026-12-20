@@ -23,7 +23,7 @@ It is built on [BepInEx](https://github.com/BepInEx/BepInEx), which includes [Ha
 | Skins | Unlock skins while the mod is installed, and lock them again |
 | Reset | Start over from scratch, with an automatic backup and a restore button |
 
-**Leaderboards:** using any cheat blocks score uploads until the game is restarted. If that block cannot load, the cheats stay locked. Please keep it that way, to be fair to other players.
+**Leaderboards:** while MegaMenu is installed, no score is ever sent to the leaderboards, whether or not you used a cheat. There is no setting to change this, and if the block cannot load, the cheats stay locked. To submit scores again, remove the mod and restart the game. Please keep it that way, to be fair to other players.
 
 Progress, unlocks and Steam achievements earned while cheating are real and stay on your account.
 

@@ -148,8 +148,7 @@ namespace MegaMenu
             Label(x, 40f + H - 40f, W - 2 * Pad,
                 _error != null ? "Error: " + _error
                 : _notice != null ? _notice
-                : LeaderboardGuard.Cheated ? "Leaderboard uploads are off until you restart the game."
-                : "Using any cheat turns off leaderboard uploads until you restart the game.");
+                : "Scores are never sent to the leaderboards while MegaMenu is installed.");
         }
 
         static void DrawPlayer(float x, float y)

@@ -25,7 +25,7 @@ static class Scanner
         var now = new SortedSet<string>(types.SelectMany(Describe), StringComparer.Ordinal);
         File.WriteAllLines(snapshotFile, now);
 
-        var missing = MissingHooks(src, types);
+        var missing = MissingHooks(src, interop, types);
         foreach (var m in missing) Console.WriteLine("BROKEN: the mod needs " + m + ", which the game no longer has.");
 
         if (!File.Exists(baselineFile))
@@ -83,9 +83,11 @@ static class Scanner
     }
 
     // Hooks are named by text in Plugin.cs, so the compiler cannot notice when one disappears.
-    static List<string> MissingHooks(string src, List<TypeDefinition> types)
+    static List<string> MissingHooks(string src, string interop, List<TypeDefinition> types)
     {
         var missing = new List<string>();
+        var steam = Directory.GetFiles(interop, "*steamworks*.dll").SelectMany(f => AssemblyDefinition.ReadAssembly(f).MainModule.GetTypes());
+        types = types.Concat(steam).ToList();
         foreach (Match m in Regex.Matches(File.ReadAllText(Path.Combine(src, "Plugin.cs")), @"Patch\(harmony, typeof\((\w+)\), ""(\w+)"""))
             if (!types.Any(t => t.Name == m.Groups[1].Value && t.Methods.Any(x => x.Name == m.Groups[2].Value)))
                 missing.Add(m.Groups[1].Value + "." + m.Groups[2].Value);
