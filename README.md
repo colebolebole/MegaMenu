@@ -81,3 +81,7 @@ This scans the new version, rebuilds the mod and lists what is new. New items, w
 | `update.ps1`, `tools/` | Game update check and scanner |
 | `megamenu.sh` | Everything for Linux |
 | `test.ps1` | Runs every feature in the real game, on a copy of your save. Starts the game and briefly moves the mouse |
+
+## License
+
+MegaMenu's own code is under the [MIT License](LICENSE). The license does not cover Megabonk, which belongs to its creators, or BepInEx, which has its own license.
