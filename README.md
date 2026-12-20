@@ -12,6 +12,18 @@ MegaMenu is an unofficial fan project. It is not made, endorsed or supported by 
 
 It is built on [BepInEx](https://github.com/BepInEx/BepInEx), which includes [HarmonyX](https://github.com/BepInEx/HarmonyX) and [Il2CppInterop](https://github.com/BepInEx/Il2CppInterop).
 
+## Leaderboard blocking
+
+**MegaMenu never submits scores to the public leaderboards.** While it is installed, every score upload is blocked, including the friends leaderboard and runs where no cheat was used.
+
+- **Always on.** There is no setting, hotkey or condition that turns it off.
+- **Blocked at four levels:** the game's score submission, its upload queue, its uploader, and the Steam call they all go through.
+- **No block, no cheats.** If any of the four fails to load, every cheat stays locked.
+- **Checked after game updates.** The updater does not rebuild the mod if one of the four is missing from the new version.
+
+To submit scores again, close the game, remove the mod and start the game. Don't remove the mod during a run, because the block only works while the mod is loaded.
+
+Please don't remove this protection from the code. The leaderboards belong to the people who play fairly.
 ## Features
 
 | Tab | What it does |
@@ -22,8 +34,6 @@ It is built on [BepInEx](https://github.com/BepInEx/BepInEx), which includes [Ha
 | World | Game speed, freeze enemies, kill all enemies |
 | Skins | Unlock skins while the mod is installed, and lock them again |
 | Reset | Start over from scratch, with an automatic backup and a restore button |
-
-**Leaderboards:** while MegaMenu is installed, no score is ever sent to the leaderboards, whether or not you used a cheat. There is no setting to change this, and if the block cannot load, the cheats stay locked. To submit scores again, remove the mod and restart the game. Please keep it that way, to be fair to other players.
 
 Progress, unlocks and Steam achievements earned while cheating are real and stay on your account.
 
