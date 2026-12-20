@@ -7,7 +7,7 @@ New-Item -ItemType Directory -Force "$PSScriptRoot\bin" | Out-Null
 $lines = @('-nologo', '-nostdlib+', '-target:exe', '-optimize+', '-langversion:latest', "-out:`"$PSScriptRoot\MegaMenuBuilder.exe`"")
 $lines += 'mscorlib', 'System', 'System.Core', 'System.IO.Compression', 'System.IO.Compression.FileSystem' | ForEach-Object { "-r:`"$fx\$_.dll`"" }
 $lines += Get-ChildItem "$PSScriptRoot\src\*.cs" -Exclude SelfTest.cs | ForEach-Object { "-resource:`"$($_.FullName)`",$($_.Name)" }
-$lines += "`"$PSScriptRoot\builder\Builder.cs`""
+$lines += "`"$PSScriptRoot\builder\Common.cs`"", "`"$PSScriptRoot\builder\Builder.cs`""
 [IO.File]::WriteAllLines("$PSScriptRoot\bin\exe.rsp", $lines)
 & $dotnet $csc -noconfig "@$PSScriptRoot\bin\exe.rsp"
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }

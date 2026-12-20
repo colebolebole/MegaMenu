@@ -4,6 +4,10 @@ An in-game mod menu for [Megabonk](https://store.steampowered.com/app/3405340/Me
 
 > **For educational purposes only.** This project exists to learn how Unity IL2CPP games and mod loaders work. Use it at your own risk, in your own single-player game.
 
+## You need your own copy of the game
+
+**MegaMenu does not include Megabonk. You must own the game and have it installed through Steam** ([buy it here](https://store.steampowered.com/app/3405340/Megabonk/)). Nothing in this repository or its releases contains game files, and the mod does nothing without the game.
+
 ## Credits
 
 **Megabonk was created by [vedinad and Dani](https://store.steampowered.com/app/3405340/Megabonk/)**, who are credited as its developers and publishers on Steam. All rights to the game, its name, code, art and characters belong to them. If you enjoy it, please buy the game and support them.
@@ -39,13 +43,20 @@ Progress, unlocks and Steam achievements earned while cheating are real and stay
 
 ## Install
 
-**Windows:** run `MegaMenuBuilder.exe`. It finds the game, asks before downloading BepInEx and the .NET SDK if they are missing, then builds and installs the mod. To remove the mod, run `MegaMenuBuilder.exe --remove`.
+You need your own copy of Megabonk, installed through Steam.
 
+**Windows:** download `MegaMenuSetup-1.0.0.exe` from [Releases](../../releases), run it and click Install. It finds the game, downloads the BepInEx mod loader (40 MB) if it is missing, and installs the mod. It also puts `MegaMenuBuilder.exe` in the `MegaMenu` folder inside the game folder, for rebuilding the mod after game updates. To remove the mod, run the installer again and click Uninstall.
+
+The programs are not signed, so Windows may warn about an unknown publisher.
+
+**Windows, built from source:** run `MegaMenuBuilder.exe` instead. It also downloads the .NET SDK (285 MB) and compiles the mod on your PC. `MegaMenuBuilder.exe --remove` removes the mod.
 **Linux and Steam Deck:** run `bash megamenu.sh`. It is written for both the native version and Proton, and shows the Steam launch option you need to set. It has only been tested in a simulated setup, not yet on a real Linux PC.
 
 ## After a game update
 
-Windows, once the builder has been run:
+Windows, if you used the installer: start the game once, close it, then run `MegaMenuBuilder.exe` from the `MegaMenu` folder inside the game folder.
+
+Windows, from this repository, once the builder has been run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File update.ps1
@@ -64,7 +75,8 @@ This scans the new version, rebuilds the mod and lists what is new. New items, w
 | Path | Purpose |
 |---|---|
 | `src/` | The mod |
-| `builder/`, `build-exe.ps1` | Source of `MegaMenuBuilder.exe`, and the script that creates it |
+| `builder/` | Source of the installer and `MegaMenuBuilder.exe` |
+| `build-exe.ps1`, `build-installer.ps1` | Create `MegaMenuBuilder.exe` and the release files |
 | `build.ps1` | Builds and installs the mod |
 | `update.ps1`, `tools/` | Game update check and scanner |
 | `megamenu.sh` | Everything for Linux |

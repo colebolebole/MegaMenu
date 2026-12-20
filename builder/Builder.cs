@@ -4,19 +4,16 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
-using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading;
-using Microsoft.Win32;
+
+[assembly: AssemblyTitle("MegaMenu Builder")]
 
 static class Builder
 {
-    const string BepInExUrl = "https://builds.bepinex.dev/projects/bepinex_be/794/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.794%2B54792c7.zip";
-    const string BepInExSha256 = "0db23e255f957d8c8e1eb5fa4c3a02487b14b9440eb2864abf30e9ec76ca1f60";
     const string SdkUrl = "https://builds.dotnet.microsoft.com/dotnet/Sdk/8.0.428/dotnet-sdk-8.0.428-win-x64.zip";
     const string SdkSha512 = "cce1dc5cfb2c5b73ddd9d3658f6009deb85be3a58dbec44a6dfe3910bb32b044ad2fc6bb28c77aded70c73270a204d207fe790dcb82ffca6c7b42c1335b51c21";
 
@@ -33,10 +30,10 @@ static class Builder
             if (args.Contains("--help")) { Console.WriteLine("MegaMenuBuilder [--game <folder>] [--yes] [--remove]"); return 0; }
             _yes = args.Contains("--yes");
             _home = AppDomain.CurrentDomain.BaseDirectory;
-            _game = Value("--game") ?? FindGame();
-            if (_game == null || !File.Exists(Path.Combine(_game, "GameAssembly.dll"))) throw new Exception("Megabonk was not found. Use --game <folder>.");
+            _game = Value("--game") ?? Common.FindGame();
+            if (!Common.IsGame(_game)) throw new Exception("Megabonk was not found. You need your own copy of the game. If it is installed, use --game <folder>.");
             Console.WriteLine("Game: " + _game);
-            if (Process.GetProcessesByName("Megabonk").Length > 0) throw new Exception("Megabonk is running. Close it first.");
+            if (Common.GameRunning) throw new Exception("Megabonk is running. Close it first.");
 
             if (args.Contains("--remove")) Remove();
             else
@@ -44,7 +41,7 @@ static class Builder
                 SetUpBepInEx();
                 var sdk = SetUpSdk();
                 if (!Directory.Exists(Interop) || Directory.GetFiles(Interop, "*.dll").Length == 0) GenerateInterop();
-                TurnOffConsole();
+                Common.TurnOffConsole(_game);
                 Build(sdk);
                 Say("Done. Start Megabonk from Steam and press F1.", ConsoleColor.Green);
             }
@@ -66,33 +63,25 @@ static class Builder
         if (answer == null || !answer.Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase)) throw new Exception("Stopped. Nothing further was changed.");
     }
 
-    static string FindGame()
-    {
-        var steam = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string
-                 ?? Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath", null) as string;
-        var list = steam == null ? null : Path.Combine(steam, "steamapps", "libraryfolders.vdf");
-        if (list == null || !File.Exists(list)) return null;
-        return Regex.Matches(File.ReadAllText(list), "\"path\"\\s+\"(.+?)\"").Cast<Match>()
-            .Select(m => Path.Combine(m.Groups[1].Value.Replace(@"\\", @"\"), "steamapps", "common", "Megabonk"))
-            .FirstOrDefault(d => File.Exists(Path.Combine(d, "GameAssembly.dll")));
-    }
+    static string Downloads => Path.Combine(_home, ".tools", "downloads");
+    static void Progress(int percent) { if (!Console.IsOutputRedirected) Console.Write("\rDownloading... " + percent + "%" + (percent == 100 ? "\n" : "")); }
 
     static void SetUpBepInEx()
     {
-        if (File.Exists(Path.Combine(_game, "winhttp.dll")) && Directory.Exists(Path.Combine(_game, "BepInEx", "core"))) return;
-        var zip = Download("bepinex.zip", BepInExUrl, "BepInEx, the mod loader (40 MB)", SHA256.Create(), BepInExSha256);
+        if (Common.HasBepInEx(_game)) return;
+        var zip = Common.BepInExZip(Downloads, () => Ask("Download BepInEx, the mod loader (40 MB), from builds.bepinex.dev?"), Progress);
         Console.WriteLine("Installing BepInEx...");
-        Extract(zip, _game);
+        Common.Extract(zip, _game);
     }
-
     static string SetUpSdk()
     {
         var sdk = Path.Combine(_home, ".tools", "dotnet");
         if (!File.Exists(Path.Combine(sdk, "dotnet.exe")) || FindCsc(sdk) == null)
         {
-            var zip = Download("dotnet.zip", SdkUrl, "the Microsoft .NET 8 SDK, the compiler (285 MB)", SHA512.Create(), SdkSha512);
+            var zip = Common.Download(Downloads, "dotnet.zip", SdkUrl, SHA512.Create(), SdkSha512,
+                () => Ask("Download the Microsoft .NET 8 SDK, the compiler (285 MB), from builds.dotnet.microsoft.com?"), Progress);
             Console.WriteLine("Unpacking the .NET SDK...");
-            Extract(zip, sdk);
+            Common.Extract(zip, sdk);
         }
         return sdk;
     }
@@ -101,38 +90,6 @@ static class Builder
     {
         var dir = Path.Combine(sdk, "sdk");
         return !Directory.Exists(dir) ? null : Directory.GetDirectories(dir).Select(d => Path.Combine(d, "Roslyn", "bincore", "csc.dll")).LastOrDefault(File.Exists);
-    }
-
-    static string Download(string name, string url, string what, HashAlgorithm hash, string expected)
-    {
-        var folder = Path.Combine(_home, ".tools", "downloads");
-        Directory.CreateDirectory(folder);
-        var file = Path.Combine(folder, name);
-        bool Good(string f) { using (var s = File.OpenRead(f)) return BitConverter.ToString(hash.ComputeHash(s)).Replace("-", "").Equals(expected, StringComparison.OrdinalIgnoreCase); }
-        if (File.Exists(file) && Good(file)) return file;
-
-        Ask("Download " + what + " from " + new Uri(url).Host + "?");
-        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-        Console.WriteLine("Downloading " + name + "...");
-        using (var web = new WebClient()) web.DownloadFile(url, file + ".partial");
-        if (!Good(file + ".partial")) { File.Delete(file + ".partial"); throw new Exception(name + " does not match its known checksum, so it was not used."); }
-        if (File.Exists(file)) File.Delete(file);
-        File.Move(file + ".partial", file);
-        return file;
-    }
-
-    static void Extract(string zip, string target)
-    {
-        var root = Path.GetFullPath(target).TrimEnd('\\') + "\\";
-        using (var archive = ZipFile.OpenRead(zip))
-            foreach (var entry in archive.Entries)
-            {
-                var path = Path.GetFullPath(Path.Combine(root, entry.FullName));
-                if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) throw new Exception("Unsafe path in " + zip);
-                if (entry.Name == "") { Directory.CreateDirectory(path); continue; }
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                entry.ExtractToFile(path, true);
-            }
     }
 
     static void GenerateInterop()
@@ -161,17 +118,6 @@ static class Builder
     {
         if (!File.Exists(log)) return false;
         using (var r = new StreamReader(new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))) return r.ReadToEnd().Contains(text);
-    }
-
-    // Clicking in the BepInEx console freezes the game, and it takes the keyboard away from it.
-    // The pattern stops at the next section, so the log file setting below it is left alone.
-    static void TurnOffConsole()
-    {
-        var file = Path.Combine(_game, "BepInEx", "config", "BepInEx.cfg");
-        if (!File.Exists(file)) return;
-        var text = File.ReadAllText(file);
-        var changed = Regex.Replace(text, @"(\[Logging\.Console\](?:(?!\n\[)[\s\S])*?\nEnabled = )true", "${1}false");
-        if (changed != text) File.WriteAllText(file, changed);
     }
 
     static void Build(string sdk)
@@ -206,7 +152,7 @@ static class Builder
         var run = new ProcessStartInfo(Path.Combine(sdk, "dotnet.exe"), "\"" + FindCsc(sdk) + "\" -noconfig \"@" + rsp + "\"") { UseShellExecute = false };
         using (var p = Process.Start(run)) { p.WaitForExit(); if (p.ExitCode != 0) throw new Exception("The build failed. The installed mod was not changed."); }
 
-        var plugins = Path.Combine(_game, "BepInEx", "plugins", "MegaMenu");
+        var plugins = Common.PluginFolder(_game);
         Directory.CreateDirectory(plugins);
         File.Copy(dll, Path.Combine(plugins, "MegaMenu.dll"), true);
         Console.WriteLine("Installed to " + plugins);
@@ -216,7 +162,7 @@ static class Builder
 
     static void Remove()
     {
-        var plugins = Path.Combine(_game, "BepInEx", "plugins", "MegaMenu");
+        var plugins = Common.PluginFolder(_game);
         if (!Directory.Exists(plugins)) { Console.WriteLine("MegaMenu is not installed."); return; }
         Ask("Remove MegaMenu? BepInEx and other mods stay.");
         Directory.Delete(plugins, true);

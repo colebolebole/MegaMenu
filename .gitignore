@@ -10,3 +10,6 @@ save-backup/
 # Scans of the game's code
 game-api/
 game-api-linux/
+
+# Release files
+dist/
